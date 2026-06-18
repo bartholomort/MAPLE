@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - MAPLE</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍁</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+    <style>
+        :root {
+            --bg-body: #f7f5ee;
+            --bg-panel: #ffffff;
+            --bg-alt: #f3f1e8;
+            --border-color: #e2dfd3;
+            --text-main: #1f1f1d;
+            --text-muted: #6b7a6e;
+
+            --primary: #356b3e;
+            --primary-hover: #264f2d;
+            --danger: #d94b4b;
+            --danger-hover: #b93d3d;
+            --warning: #d99a06;
+
+            --radius-panel: 0px;
+            --radius-btn: 0px;
+            --radius-card: 0px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            display: grid;
+            grid-template-columns: 260px 1fr 340px;
+            grid-template-rows: max-content 1fr;
+            gap: 1rem;
+            align-items: stretch;
+        }
+
+        .system-panel {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .vault-panel {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .console-panel {
+            grid-column: 1 / 3;
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stream-panel {
+            grid-column: 3;
+            grid-row: 1 / 3;
+        }
+
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-panel);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .section-header {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-main);
+            background-color: var(--bg-alt);
+            cursor: pointer;
+            transition: background-color 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            filter: brightness(0.95);
+        }
+
+        .btn-white {
+            background-color: #ffffff;
+        }
+
+        .btn-white:hover {
+            background-color: var(--bg-alt);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .btn-large {
+            font-size: 0.9rem;
+            padding: 0.65rem 0.75rem;
+        }
+
+        .input-field {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            background-color: var(--bg-alt);
+            color: var(--text-main);
+            outline: none;
+            width: 100%;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+        }
+
+        .input-field::placeholder {
+            text-align: center;
+        }
+
+        .input-field:focus::placeholder {
+            color: transparent;
+        }
+
+        #inputPlaceId,
+        #inputJobId {
+            font-size: 0.6rem;
+            text-align: center;
+        }
+
+        .status-box {
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-alt);
+            margin-bottom: 1.5rem;
+        }
+
+        .status-box .value {
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--text-muted);
+            border-radius: 0px;
+        }
+
+        @keyframes pulse-opacity {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .status-dot.connected {
+            background-color: #3b82f6;
+        }
+
+        .status-dot.running {
+            background-color: var(--primary);
+            animation: pulse-opacity 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .status-dot.disconnected {
+            background-color: var(--danger);
+        }
+
+        .status-dot.warning {
+            background-color: var(--warning);
+        }
+
+        .controls-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .controls-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .account-grid-wrapper {
+            position: relative;
+            flex: 1;
+            margin-bottom: -0.5rem;
+        }
+
+        .account-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            align-content: start;
+            gap: 0.75rem;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .account-grid::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .account-grid::-webkit-scrollbar-track {
+            background: var(--bg-alt);
+        }
+
+        .account-grid::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+        }
+
+        .account-grid::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        #consoleOutput::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #consoleOutput::-webkit-scrollbar-track {
+            background: var(--bg-alt);
+        }
+
+        #consoleOutput::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+        }
+
+        #consoleOutput::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        .console-fullscreen {
+            position: fixed !important;
+            top: 1rem !important;
+            left: 1rem !important;
+            right: 1rem !important;
+            bottom: 1rem !important;
+            z-index: 9999 !important;
+            height: calc(100vh - 2rem) !important;
+            margin: 0 !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .account-card {
+            background-color: var(--bg-alt);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            height: max-content;
+        }
+
+        .account-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            text-align: center;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: auto;
+        }
+
+        .stream-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .stream-wrapper {
+            background-color: #000;
+            border: 1px solid var(--text-main);
+            width: 100%;
+            aspect-ratio: 9 / 16;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            position: relative;
+            touch-action: none;
+        }
+
+        .stream-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 0.5rem;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.5);
+            font-size: 0.65rem;
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 240px 1fr;
+            }
+
+            .stream-panel {
+                grid-column: 1 / -1;
+                grid-row: auto;
+            }
+
+            .console-panel {
+                min-height: 400px;
+            }
+
+            .vault-panel {
+                min-height: 350px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .system-panel,
+            .vault-panel,
+            .console-panel,
+            .stream-panel {
+                grid-column: 1 / -1;
+                grid-row: auto;
+            }
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            pointer-events: none;
+        }
+
+        .toast {
+            pointer-events: auto;
+            background-color: var(--bg-panel);
+            border: none;
+            outline: 1px solid #000;
+            padding: 0.75rem 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-main);
+            width: 340px;
+            max-width: none;
+            box-sizing: border-box;
+            word-break: break-word;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transform: translateX(120%);
+            opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+        }
+
+        .toast.visible {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .toast.hiding {
+            transform: translateX(120%);
+            opacity: 0;
+        }
+
+        .toast-icon {
+            flex-shrink: 0;
+            width: 8px;
+            height: 8px;
+            margin-top: 3px;
+        }
+
+        .toast.toast-success {
+            border-left: 3px solid var(--primary);
+        }
+
+        .toast.toast-success .toast-icon {
+            background-color: var(--primary);
+        }
+
+        .toast.toast-error {
+            border-left: 3px solid var(--danger);
+        }
+
+        .toast.toast-error .toast-icon {
+            background-color: var(--danger);
+        }
+
+        .toast.toast-warning {
+            border-left: 3px solid var(--warning);
+        }
+
+        .toast.toast-warning .toast-icon {
+            background-color: var(--warning);
+        }
+
+        .confirm-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(31, 31, 29, 0.4);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .confirm-overlay.visible {
+            opacity: 1;
+        }
+
+        .confirm-dialog {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            width: 340px;
+            max-width: 90vw;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            transform: scale(0.95);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .confirm-overlay.visible .confirm-dialog {
+            transform: scale(1);
+        }
+
+        .confirm-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .confirm-message {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-main);
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .console-tabs {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .console-tab {
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-btn);
+            background-color: var(--bg-alt);
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.1s ease;
+            font-size: 0.65rem;
+            text-transform: none;
+            letter-spacing: normal;
+        }
+
+        .console-tab:hover {
+            border-color: var(--border-color);
+        }
+
+        .console-tab.active {
+            background-color: var(--bg-panel);
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div id="consoleOverlay"
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9998; backdrop-filter: blur(2px);">
+    </div>
+
+    <div class="container">
+
+        <div class="panel system-panel">
+            <div class="section-header">System</div>
+
+            <div class="status-box">
+                <div class="section-header" style="border:none; margin:0; padding:0; font-size: 0.6rem;">Status</div>
+                <div class="value">
+                    <div class="status-dot disconnected" id="statusDot"></div>
+                    <span id="statusText" style="color:var(--danger);">Disconnected</span>
+                </div>
+            </div>
+
+            <div class="section-header">Account Management</div>
+            <div class="controls-group">
+                <button class="btn" id="btnLogin" onclick="startLoginPhase()">Login</button>
+                <button class="btn btn-danger" id="btnCancelLogin" style="display: none;"
+                    onclick="stopAutomation()">Cancel</button>
+                <button class="btn" onclick="saveAccount()">Save Account</button>
+            </div>
+
+            <div class="section-header">Game Target</div>
+            <div class="controls-group"
+                style="flex-direction:row; gap: 0.5rem; align-items: stretch; margin-bottom: 0.5rem;">
+                <input type="text" id="inputPlaceId" class="input-field" placeholder="Place ID"
+                    style="flex:1; margin: 0;">
+                <button class="btn"
+                    style="color: black; width: auto; margin: 0; padding-left: 1.5rem; padding-right: 1.5rem;"
+                    onclick="setTarget('place')">SET</button>
+            </div>
+            <div class="controls-group" style="flex-direction:row; gap: 0.5rem; align-items: stretch;">
+                <input type="text" id="inputJobId" class="input-field" placeholder="Job ID (Optional)"
+                    style="flex:1; margin: 0;">
+                <button class="btn"
+                    style="color: black; width: auto; margin: 0; padding-left: 1.5rem; padding-right: 1.5rem;"
+                    onclick="setTarget('job')">SET</button>
+            </div>
+
+            <div class="section-header">Automation</div>
+            <div class="controls-group">
+                <button class="btn btn-primary btn-large" id="btnStart" onclick="startAutomation()">Start</button>
+                <button class="btn btn-danger btn-large" style="display: none;" id="btnStop"
+                    onclick="stopAutomation()">Stop</button>
+            </div>
+        </div>
+
+        <div class="panel vault-panel">
+            <div class="section-header" style="display:flex; justify-content:space-between;">
+                <span>Vault Database</span>
+                <span id="vaultCount">0 Entries</span>
+            </div>
+
+            <div class="account-grid-wrapper">
+                <div class="account-grid">
+                </div>
+            </div>
+        </div>
+
+        <div class="panel console-panel" id="consolePanel" style="display: flex; flex-direction: column;">
+            <div class="section-header"
+                style="display:flex; justify-content:space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span>Termux Console</span>
+                <div style="display:flex; gap:0.5rem; align-items: center; position: relative;">
+                    <div id="activeTerminalLabel"
+                        style="font-size: 0.75rem; color: var(--text-main); display: none; align-items: center; margin-right: 0.5rem;">
+                        >_ Terminal</div>
+                    <button id="btnAddTab" title="New Shell"
+                        style="background:none; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:4px;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2"
+                            fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+                    <button id="btnTerminalDropdown" title="Switch Terminal"
+                        style="background:none; border:none; color:var(--text-muted); cursor:pointer; display:none; align-items:center; justify-content:center; padding:4px;"
+                        onclick="toggleTerminalDropdown()">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2"
+                            fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <button id="btnSplitTerminal" title="Split Terminal"
+                        style="background:none; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:4px;"
+                        onclick="splitTerminalSession()">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2"
+                            fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="12" y1="3" x2="12" y2="21"></line>
+                        </svg>
+                    </button>
+                    <button id="btnKillTab" title="Kill Terminal"
+                        style="background:none; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:4px;"
+                        onclick="killActiveTerminal()">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2"
+                            fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                            </path>
+                        </svg>
+                    </button>
+                    <button onclick="copyConsoleOutput()" id="btnConsoleCopy" title="Copy Output"
+                        style="background:none; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:4px;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2"
+                            fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>
+                    <button onclick="toggleConsoleFullscreen()" id="btnConsoleToggle" title="Expand"
+                        style="background:none; border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:4px;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2"
+                            fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <polyline points="9 21 3 21 3 15"></polyline>
+                            <line x1="21" y1="3" x2="14" y2="10"></line>
+                            <line x1="3" y1="21" x2="10" y2="14"></line>
+                        </svg>
+                    </button>
+
+                    <div id="terminalDropdownMenu"
+                        style="display:none; position:absolute; top:100%; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:var(--radius-btn); padding:0.25rem 0; box-shadow:0 4px 6px rgba(0,0,0,0.1); z-index:100; min-width: 150px; flex-direction: column;">
+                    </div>
+                </div>
+            </div>
+
+            <div style="flex: 1; position: relative; min-height: 0; margin-bottom: 0;">
+                <div id="terminal-container"
+                    style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: #000000; border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 0.5rem; overflow: hidden;">
+                </div>
+            </div>
+        </div>
+
+        <div class="panel stream-panel">
+            <div class="section-header" style="display:flex; justify-content:space-between;">
+                <span>Cloud Stream</span>
+                <span id="streamIndicator" style="color:var(--text-muted);">OFFLINE</span>
+            </div>
+
+            <div class="stream-container">
+                <div class="stream-wrapper" id="videoFeed">
+
+                    <div id="videoMessage"
+                        style="text-align: center; padding: 1rem; color: #6b7a6e; font-size: 0.8rem; z-index: 2;">
+                        OFFLINE
+                    </div>
+
+                    <div id="streamImageContainer"
+                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 1;">
+                    </div>
+                </div>
+
+                <div class="controls-group" style="margin-top: 1rem; flex-direction:row; margin-bottom:0;">
+                    <button class="btn" title="Back" onclick="fetch('/api/nav/back', { method: 'POST' })">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"
+                            stroke-width="3" stroke-linejoin="round">
+                            <polygon points="15 6, 15 18, 5 12" />
+                        </svg>
+                    </button>
+                    <button class="btn" title="Home" onclick="fetch('/api/nav/home', { method: 'POST' })">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="12" r="8"></circle>
+                        </svg>
+                    </button>
+                    <button class="btn" title="Recents" onclick="fetch('/api/nav/recents', { method: 'POST' })">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="5" y="5" width="14" height="14" rx="2" ry="2"></rect>
+                        </svg>
+                    </button>
+                </div>
+                <div class="controls-group"
+                    style="margin-top: 1rem; flex-direction:row; margin-bottom:0; gap: 0.5rem; align-items: stretch;">
+                    <input type="text" id="keyboardInput" class="input-field" placeholder="< / >"
+                        style="flex:1; margin: 0;">
+                    <button class="btn"
+                        style="color: black; width: auto; margin: 0; padding-left: 1.5rem; padding-right: 1.5rem;"
+                        onclick="sendText()">SEND</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function showToast(message, type = 'error') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icon = document.createElement('div');
+            icon.className = 'toast-icon';
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message;
+            toast.appendChild(icon);
+            toast.appendChild(textSpan);
+
+            container.appendChild(toast);
+
+            void toast.offsetHeight;
+
+            toast.classList.add('visible');
+            setTimeout(() => {
+                toast.classList.remove('visible');
+                toast.classList.add('hiding');
+                toast.addEventListener('transitionend', () => toast.remove());
+            }, 3500);
+        }
+
+        function showConfirm(message, confirmText = 'Confirm') {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'confirm-overlay';
+
+                overlay.innerHTML = `
+                    <div class="confirm-dialog">
+                        <div class="confirm-title">Confirm</div>
+                        <div class="confirm-message" id="confirmMessageText"></div>
+                        <div class="confirm-actions">
+                            <button class="btn btn-danger" id="confirmYes">${confirmText}</button>
+                            <button class="btn btn-white" id="confirmNo">Cancel</button>
+                        </div>
+                    </div>
+                `;
+                overlay.querySelector('#confirmMessageText').textContent = message;
+
+                document.body.appendChild(overlay);
+                void overlay.offsetHeight;
+                overlay.classList.add('visible');
+
+                const close = (result) => {
+                    overlay.classList.remove('visible');
+                    overlay.addEventListener('transitionend', () => overlay.remove());
+                    resolve(result);
+                };
+                overlay.querySelector('#confirmYes').onclick = () => close(true);
+                overlay.querySelector('#confirmNo').onclick = () => close(false);
+                overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+            });
+        }
+
+        function sendText() {
+            const input = document.getElementById('keyboardInput');
+            if (input.value) {
+                fetch('/api/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: input.value }) });
+                input.value = '';
+            }
+        }
+    </script>
+    <script>
+        let terminalSessions = {};
+        let terminalGroups = [];
+        let activeGroupId = null;
+        let activeSessionId = null;
+
+        const groupColors = ['#4285F4', '#EA4335', '#FBBC05', '#34A853', '#8E24AA', '#F6BF26', '#00ACC1', '#D81B60'];
+        let colorIndex = 0;
+
+        function getNextTerminalNumber() {
+            let num = 1;
+            while (true) {
+                let inUse = false;
+                for (const key in terminalSessions) {
+                    if (terminalSessions[key].title === '>_ Terminal ' + num) {
+                        inUse = true;
+                        break;
+                    }
+                }
+                if (!inUse) return num;
+                num++;
+            }
+        }
+
+        async function spawnProcess(type) {
+            try {
+                const res = await fetch(`${API_BASE}/terminal/spawn`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type })
+                });
+                const data = await res.json();
+                return data.id;
+            } catch (err) {
+                showToast('Failed to spawn terminal: ' + err.message);
+                return null;
+            }
+        }
+
+        async function createTerminalSession(type = 'root') {
+            const id = await spawnProcess(type);
+            if (!id) return;
+
+            const num = getNextTerminalNumber();
+            const groupId = Date.now().toString();
+            const titleText = '>_ Terminal ' + num;
+            const groupColor = groupColors[colorIndex % groupColors.length];
+            colorIndex++;
+
+            const group = {
+                id: groupId,
+                title: titleText,
+                color: groupColor,
+                terminals: []
+            };
+            terminalGroups.push(group);
+
+            await mountTerminal(id, titleText, group);
+            switchTerminalGroup(groupId);
+        }
+
+        async function splitTerminalSession(type = 'root') {
+            if (!activeGroupId) return;
+            const group = terminalGroups.find(terminalGroup => terminalGroup.id === activeGroupId);
+            if (!group) return;
+
+            const id = await spawnProcess(type);
+            if (!id) return;
+
+            if (!terminalGroups.some(g => g.id === group.id)) {
+                fetch(`${API_BASE}/terminal/kill`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                }).catch(e => console.error('Failed to cleanup dangling terminal:', e));
+                return;
+            }
+
+            const num = getNextTerminalNumber();
+            const titleText = '>_ Terminal ' + num;
+
+            await mountTerminal(id, titleText, group);
+            switchTerminalGroup(activeGroupId);
+        }
+
+        async function reconnectTerminalSession(id) {
+            const num = getNextTerminalNumber();
+            const groupId = Date.now().toString() + Math.random().toString(36).substr(2, 5);
+            const titleText = '>_ Terminal ' + num;
+            const groupColor = groupColors[colorIndex % groupColors.length];
+            colorIndex++;
+
+            const group = {
+                id: groupId,
+                title: titleText,
+                color: groupColor,
+                terminals: []
+            };
+            terminalGroups.push(group);
+
+            await mountTerminal(id, titleText, group);
+            switchTerminalGroup(groupId);
+        }
+
+        async function createLiveTerminalSession() {
+            const id = 'live';
+            const groupId = 'live';
+            const titleText = 'LIVE';
+            const groupColor = '#356b3e';
+
+            const group = {
+                id: groupId,
+                title: titleText,
+                color: groupColor,
+                terminals: [],
+                isLive: true
+            };
+            terminalGroups.push(group);
+
+            await mountTerminal(id, titleText, group, true);
+            switchTerminalGroup(groupId);
+        }
+
+        async function mountTerminal(id, titleText, group, isLive = false) {
+            const dropdownMenu = document.getElementById('terminalDropdownMenu');
+            const dropdownItem = document.createElement('div');
+            dropdownItem.className = 'console-tab';
+            dropdownItem.style.display = 'flex';
+            dropdownItem.style.justifyContent = 'space-between';
+            dropdownItem.style.alignItems = 'center';
+            dropdownItem.style.padding = '0.5rem 1rem';
+            dropdownItem.style.borderLeft = `4px solid ${group.color}`;
+            dropdownItem.style.borderTop = 'none';
+            dropdownItem.style.borderRight = 'none';
+            dropdownItem.style.borderBottom = 'none';
+            dropdownItem.style.borderRadius = '0';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.textContent = titleText;
+            dropdownItem.appendChild(titleSpan);
+            dropdownMenu.appendChild(dropdownItem);
+
+            const termWrapper = document.createElement('div');
+            termWrapper.id = `term-wrapper-${id}`;
+            termWrapper.style.flex = '1';
+            termWrapper.style.minWidth = '0';
+            termWrapper.style.height = '100%';
+            termWrapper.style.position = 'relative';
+            if (group.terminals.length > 0) {
+                termWrapper.style.borderLeft = '1px solid var(--border-color)';
+            }
+
+            const termContainer = document.createElement('div');
+            termContainer.id = `term-${id}`;
+            termContainer.style.width = '100%';
+            termContainer.style.height = '100%';
+
+            termWrapper.appendChild(termContainer);
+
+            const term = new window.Terminal({
+                cursorBlink: !isLive,
+                disableStdin: isLive,
+                convertEol: isLive,
+                theme: { background: '#000000', foreground: '#f8f8f2' },
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 12,
+                scrollback: 5000
+            });
+            const fitAddon = new window.FitAddon.FitAddon();
+            term.loadAddon(fitAddon);
+
+            term.onTitleChange(title => {
+                if (title && title.trim().length > 0) {
+                    titleText = title;
+                    session.title = title;
+                    titleSpan.textContent = title;
+                    if (activeSessionId === id) {
+                        document.getElementById('activeTerminalLabel').textContent = title;
+                    }
+                }
+            });
+
+            if (!isLive) {
+                term.writeln(`\x1b[1;36m---ACTIVE TERMINAL: ${titleText}---\x1b[0m\r\n`);
+            }
+
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = isLive
+                ? `${protocol}//${window.location.host}/terminal/live`
+                : `${protocol}//${window.location.host}/terminal?id=${id}`;
+            const ws = new WebSocket(wsUrl);
+
+            ws.onmessage = (event) => {
+                if (event.data instanceof Blob) {
+                    const reader = new FileReader();
+                    reader.onload = () => term.write(reader.result);
+                    reader.readAsText(event.data);
+                } else {
+                    term.write(event.data);
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error(`WebSocket error for terminal ${id}:`, error);
+            };
+
+            ws.onclose = () => {
+                if (isLive) {
+                    term.writeln('\x1b[31m\r\n[CONNECTION LOST] LIVE terminal stream disconnected. Please refresh the page.\x1b[0m\r\n');
+                }
+            };
+
+            if (isLive) {
+                const pingInterval = setInterval(() => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send('PING');
+                    }
+                }, 15000);
+                ws.addEventListener('close', () => clearInterval(pingInterval));
+            }
+
+            term.onData(data => {
+                if (!isLive && ws.readyState === WebSocket.OPEN) {
+                    ws.send(data);
+                }
+            });
+
+            const session = { term, fitAddon, ws, wrapper: termWrapper, container: termContainer, tab: dropdownItem, title: titleText };
+            terminalSessions[id] = session;
+            group.terminals.push(id);
+
+            dropdownItem.onclick = () => {
+                switchTerminalGroup(group.id);
+                document.getElementById('activeTerminalLabel').textContent = session.title;
+                activeSessionId = id;
+                document.getElementById('terminalDropdownMenu').style.display = 'none';
+            };
+
+            termWrapper.addEventListener('mousedown', () => {
+                document.getElementById('activeTerminalLabel').textContent = session.title;
+                activeSessionId = id;
+                updateTerminalHeaderUI();
+            });
+
+            updateTerminalHeaderUI();
+        }
+
+        function switchTerminalGroup(groupId) {
+            const group = terminalGroups.find(terminalGroup => terminalGroup.id === groupId);
+            if (!group) return;
+
+            activeGroupId = groupId;
+            const container = document.getElementById('terminal-container');
+            container.innerHTML = '';
+            container.style.display = 'flex';
+            container.style.flexDirection = 'row';
+
+            Object.values(terminalSessions).forEach(session => session.tab.classList.remove('active'));
+
+            let lastSessionId = null;
+            group.terminals.forEach((id, index) => {
+                const session = terminalSessions[id];
+                if (!session) return;
+
+                session.tab.classList.add('active');
+                session.wrapper.style.display = 'block';
+
+                if (index === 0) {
+                    session.wrapper.style.borderLeft = 'none';
+                } else {
+                    session.wrapper.style.borderLeft = '1px solid var(--border-color)';
+                }
+
+                container.appendChild(session.wrapper);
+
+                if (!session.term.element) {
+                    session.term.open(session.container);
+                }
+                setTimeout(() => session.fitAddon.fit(), 50);
+                lastSessionId = id;
+            });
+
+            if (lastSessionId) {
+                document.getElementById('activeTerminalLabel').textContent = terminalSessions[lastSessionId].title;
+                activeSessionId = lastSessionId;
+            }
+            updateTerminalHeaderUI();
+        }
+
+        function updateTerminalHeaderUI() {
+            const count = Object.keys(terminalSessions).length;
+            const dropdownBtn = document.getElementById('btnTerminalDropdown');
+            const killBtn = document.getElementById('btnKillTab');
+            const label = document.getElementById('activeTerminalLabel');
+
+            if (count > 1) {
+                dropdownBtn.style.display = 'flex';
+                label.style.display = 'flex';
+            } else {
+                dropdownBtn.style.display = 'none';
+                label.style.display = count === 1 ? 'flex' : 'none';
+            }
+
+            const group = activeGroupId ? terminalGroups.find(terminalGroup => terminalGroup.id === activeGroupId) : null;
+            if (group && group.isLive && activeSessionId === 'live') {
+                killBtn.style.display = 'none';
+            } else {
+                killBtn.style.display = count > 0 ? 'flex' : 'none';
+            }
+        }
+
+        function toggleTerminalDropdown() {
+            const menu = document.getElementById('terminalDropdownMenu');
+            menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        async function killActiveTerminal() {
+            if (!activeGroupId) return;
+            const group = terminalGroups.find(terminalGroup => terminalGroup.id === activeGroupId);
+            if (!group) return;
+
+            if (group.terminals.length > 0) {
+                let idToKill = activeSessionId && group.terminals.includes(activeSessionId)
+                    ? activeSessionId
+                    : group.terminals[group.terminals.length - 1];
+
+                if (idToKill === 'live') return;
+
+                group.terminals = group.terminals.filter(id => id !== idToKill);
+                const session = terminalSessions[idToKill];
+
+                if (session) {
+                    fetch(`${API_BASE}/terminal/kill`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: idToKill })
+                    }).catch(error => console.error('Failed to kill backend process:', error));
+
+                    session.ws.close();
+                    if (session.fitAddon && typeof session.fitAddon.dispose === 'function') {
+                        session.fitAddon.dispose();
+                    }
+                    session.term.dispose();
+                    session.wrapper.remove();
+                    session.tab.remove();
+                    delete terminalSessions[idToKill];
+                }
+
+                if (group.terminals.length === 0) {
+                    terminalGroups = terminalGroups.filter(terminalGroup => terminalGroup.id !== group.id);
+                    activeGroupId = null;
+
+                    if (terminalGroups.length > 0) {
+                        switchTerminalGroup(terminalGroups[terminalGroups.length - 1].id);
+                    } else {
+                        document.getElementById('terminal-container').innerHTML = '';
+                        activeSessionId = null;
+                        document.getElementById('activeTerminalLabel').style.display = 'none';
+                        updateTerminalHeaderUI();
+                    }
+                } else {
+                    switchTerminalGroup(group.id);
+                }
+            }
+        }
+
+        async function copyConsoleOutput() {
+            if (activeSessionId && terminalSessions[activeSessionId]) {
+                const term = terminalSessions[activeSessionId].term;
+                term.focus();
+                term.selectAll();
+
+                let textCopied = false;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
+                        const text = term.getSelection();
+                        await navigator.clipboard.writeText(text);
+                        textCopied = true;
+                    } catch (e) {
+                        console.error('Clipboard API failed', e);
+                    }
+                }
+
+                if (!textCopied) {
+                    document.execCommand('copy');
+                }
+
+                term.clearSelection();
+                showToast('Terminal output copied!');
+            } else {
+                showToast('No active terminal session to copy.');
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            document.getElementById('btnAddTab').onclick = () => createTerminalSession('root');
+
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('terminalDropdownMenu');
+                const btn = document.getElementById('btnTerminalDropdown');
+                if (e.target !== btn && !btn.contains(e.target) && e.target !== menu && !menu.contains(e.target)) {
+                    menu.style.display = 'none';
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (activeGroupId) {
+                    const group = terminalGroups.find(terminalGroup => terminalGroup.id === activeGroupId);
+                    if (group) {
+                        group.terminals.forEach(terminalId => {
+                            if (terminalSessions[terminalId]) terminalSessions[terminalId].fitAddon.fit();
+                        });
+                    }
+                }
+            });
+
+            try {
+                const res = await fetch(`${API_BASE}/terminals`);
+                const data = await res.json();
+
+                await createLiveTerminalSession();
+
+                if (data.sessions && data.sessions.length > 0) {
+                    for (const id of data.sessions) {
+                        await reconnectTerminalSession(id);
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to sync terminals:", err);
+                if (terminalGroups.length === 0) {
+                    await createLiveTerminalSession();
+                }
+            }
+        });
+
+        function toggleConsoleFullscreen() {
+            const panel = document.getElementById('consolePanel');
+            const btn = document.getElementById('btnConsoleToggle');
+            const overlay = document.getElementById('consoleOverlay');
+            const expandIcon = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+            const minimizeIcon = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+
+            if (panel.classList.contains('console-fullscreen')) {
+                panel.classList.remove('console-fullscreen');
+                btn.innerHTML = expandIcon;
+                btn.title = 'Expand';
+                if (overlay) overlay.style.display = 'none';
+                document.body.style.overflow = '';
+            } else {
+                panel.classList.add('console-fullscreen');
+                btn.innerHTML = minimizeIcon;
+                btn.title = 'Minimize';
+                if (overlay) overlay.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+            if (activeGroupId) {
+                const group = terminalGroups.find(terminalGroup => terminalGroup.id === activeGroupId);
+                if (group) {
+                    group.terminals.forEach(terminalId => {
+                        if (terminalSessions[terminalId]) {
+                            setTimeout(() => terminalSessions[terminalId].fitAddon.fit(), 50);
+                        }
+                    });
+                }
+            }
+        }
+
+        const API_BASE = '/api';
+        let ws = null;
+        let isStreaming = false;
+        let isStreamActive = false;
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch(`${API_BASE}/status`);
+                const status = await res.json();
+                updateStatusUI(status);
+                if (status.accounts) renderVault(status.accounts);
+            } catch (err) {
+                setDisconnected();
+            }
+        }
+
+        function updateStatusUI(status) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+
+            if (status.isRunning) {
+                if (status.isConnecting) {
+                    dot.className = 'status-dot warning';
+                    text.innerText = 'Connecting...';
+                    text.style.color = 'var(--warning)';
+                } else {
+                    dot.className = 'status-dot running';
+                    text.innerText = 'Running';
+                    text.style.color = 'var(--primary)';
+                }
+                document.getElementById('btnStart').style.display = 'none';
+                document.getElementById('btnStop').style.display = 'flex';
+                document.getElementById('btnLogin').style.display = 'flex';
+                document.getElementById('btnCancelLogin').style.display = 'none';
+                if (status.isManualLaunch) {
+                    startStream();
+                } else {
+                    stopStream();
+                }
+            } else if (status.isLoginMode) {
+                dot.className = 'status-dot warning';
+                text.innerText = 'Login Mode';
+                text.style.color = 'var(--warning)';
+
+                document.getElementById('btnStart').style.display = 'flex';
+                document.getElementById('btnStop').style.display = 'none';
+                document.getElementById('btnLogin').style.display = 'none';
+                document.getElementById('btnCancelLogin').style.display = 'flex';
+                startStream();
+            } else {
+                setDisconnected();
+            }
+            if (document.activeElement !== document.getElementById('inputPlaceId')) {
+                document.getElementById('inputPlaceId').value = status.placeId || '';
+            }
+            if (document.activeElement !== document.getElementById('inputJobId')) {
+                document.getElementById('inputJobId').value = status.jobId || '';
+            }
+
+        }
+
+        function setDisconnected() {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+
+            dot.className = 'status-dot disconnected';
+            text.innerText = 'Disconnected';
+            text.style.color = 'var(--danger)';
+
+            document.getElementById('btnStart').style.display = 'flex';
+            document.getElementById('btnStop').style.display = 'none';
+            document.getElementById('btnLogin').style.display = 'flex';
+            document.getElementById('btnCancelLogin').style.display = 'none';
+            stopStream();
+        }
+
+        async function setTarget(type) {
+            let targetValue = '';
+            if (type === 'place') targetValue = document.getElementById('inputPlaceId').value;
+            if (type === 'job') targetValue = document.getElementById('inputJobId').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/set_target`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type, value: targetValue })
+                });
+                const data = await res.json();
+                if (!res.ok) showToast('Error: ' + (data.error || 'Unknown error'));
+            } catch (err) {
+                showToast('Error setting target: ' + err.message);
+            }
+            fetchStatus();
+        }
+
+        async function startAutomation() {
+            if (!document.getElementById('inputPlaceId').value || document.getElementById('inputPlaceId').value.trim() === '') {
+                showToast('A Place ID is required before starting!', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/start`, { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast('Error starting: ' + (data.error || 'Unknown error'));
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message);
+            }
+            fetchStatus();
+        }
+
+        async function stopAutomation() {
+            await fetch(`${API_BASE}/kill`, { method: 'POST' });
+            fetchStatus();
+        }
+
+        async function cycleAccount() {
+            await fetch(`${API_BASE}/cycle`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason: 'Manual Drop' })
+            });
+            fetchStatus();
+        }
+
+        async function startLoginPhase() {
+            try {
+                const res = await fetch(`${API_BASE}/login_mode`, { method: 'POST' });
+                startStream();
+                fetchStatus();
+            } catch (err) {
+                showToast('Error sending login request: ' + err.message);
+            }
+        }
+
+        async function saveAccount() {
+            const text = document.getElementById('statusText');
+            const dot = document.getElementById('statusDot');
+
+            text.innerText = 'Extracting...';
+            text.style.color = 'var(--warning)';
+            dot.className = 'status-dot warning';
+
+            try {
+                const res = await fetch(`${API_BASE}/save_account`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(`Account saved: ${data.username}`, 'success');
+                } else {
+                    showToast(`Error: ${data.error}`);
+                }
+            } catch (err) {
+                showToast('Network error while saving account');
+            }
+            fetchStatus();
+        }
+
+        async function launchAccount(username) {
+            if (!document.getElementById('inputPlaceId').value || document.getElementById('inputPlaceId').value.trim() === '') {
+                showToast('A Place ID is required before launching!', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/launch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username })
+                });
+                const data = await res.json();
+                if (!res.ok) showToast('Error: ' + (data.error || 'Unknown error'));
+            } catch (err) {
+                showToast('Connection error: ' + err.message);
+            }
+            fetchStatus();
+        }
+
+        async function dropAccount(username) {
+            if (!(await showConfirm(`Are you sure you want to drop ${username}?`, 'Drop'))) return;
+            try {
+                const res = await fetch(`${API_BASE}/drop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username })
+                });
+                const data = await res.json();
+                if (!res.ok) showToast('Error: ' + (data.error || 'Unknown error'));
+            } catch (err) {
+                showToast('Connection error: ' + err.message);
+            }
+            fetchStatus();
+        }
+
+        function renderVault(accounts) {
+            const grid = document.querySelector('.account-grid');
+            grid.innerHTML = '';
+
+            document.getElementById('vaultCount').innerText = `${accounts.length} Entries`;
+
+            accounts.forEach(account => {
+                const card = document.createElement('div');
+                card.className = 'account-card';
+                if (account.isActive) card.style.borderColor = 'var(--primary)';
+                if (account.isFailed) card.style.borderColor = 'var(--danger)';
+
+                card.innerHTML = `
+                    <div class="account-name" style="color: ${account.isFailed ? 'var(--danger)' : (account.isActive ? 'var(--primary)' : 'var(--text-main)')}">${account.username}</div>
+                    <div class="card-actions">
+                        ${account.isManualLaunch ?
+                        `<button class="btn btn-danger" onclick="stopAutomation()">Stop</button>` :
+                        `<button class="btn btn-white" onclick="launchAccount('${account.username}')">Launch</button>`
+                    }
+                        <button class="btn btn-white" onclick="dropAccount('${account.username}')">Drop</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function startStream() {
+            if (isStreamActive) return;
+            isStreamActive = true;
+
+            document.getElementById('videoMessage').style.display = 'none';
+            document.getElementById('streamIndicator').innerText = 'LIVE';
+            document.getElementById('streamIndicator').style.color = 'var(--primary)';
+
+
+            const container = document.getElementById('streamImageContainer');
+            container.innerHTML = '';
+            let img = document.createElement('img');
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'contain';
+            img.style.pointerEvents = 'none';
+            img.style.touchAction = 'none';
+            img.draggable = false;
+            container.appendChild(img);
+
+            let pointerDownPos = null;
+            let pointerDownTime = null;
+
+            if (!container.dataset.listeners) {
+                container.dataset.listeners = 'true';
+
+                container.addEventListener('pointerdown', (event) => {
+                    event.preventDefault();
+                    const rect = container.getBoundingClientRect();
+                    const x = (event.clientX - rect.left) / rect.width;
+                    const y = (event.clientY - rect.top) / rect.height;
+                    pointerDownPos = { x, y };
+                    pointerDownTime = Date.now();
+                });
+
+                container.addEventListener('pointerup', (event) => {
+                    event.preventDefault();
+                    if (!pointerDownPos) return;
+                    const rect = container.getBoundingClientRect();
+                    const x = (event.clientX - rect.left) / rect.width;
+                    const y = (event.clientY - rect.top) / rect.height;
+                    const duration = Date.now() - pointerDownTime;
+
+                    const deltaX = Math.abs(x - pointerDownPos.x);
+                    const deltaY = Math.abs(y - pointerDownPos.y);
+
+                    if (deltaX < 0.05 && deltaY < 0.05) {
+                        fetch('/api/touch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) });
+                    } else {
+                        fetch('/api/swipe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ startX: pointerDownPos.x, startY: pointerDownPos.y, endX: x, endY: y, duration }) });
+                    }
+                    pointerDownPos = null;
+                });
+
+                container.addEventListener('pointercancel', (event) => {
+                    pointerDownPos = null;
+                });
+            }
+
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${wsProtocol}//${window.location.host}`);
+            ws.binaryType = 'blob';
+            ws.onmessage = function (event) {
+                const url = URL.createObjectURL(event.data);
+                img.src = url;
+                img.onload = () => URL.revokeObjectURL(url);
+            };
+            ws.onclose = function () {
+                isStreamActive = false;
+            };
+        }
+
+        function stopStream() {
+            if (!isStreamActive) return;
+            isStreamActive = false;
+
+            if (ws) ws.close();
+
+            document.getElementById('videoMessage').style.display = 'block';
+            document.getElementById('streamIndicator').innerText = 'OFFLINE';
+            document.getElementById('streamIndicator').style.color = 'var(--text-muted)';
+
+
+            const container = document.getElementById('streamImageContainer');
+            container.innerHTML = '';
+        }
+
+        setInterval(fetchStatus, 1000);
+        fetchStatus();
+    </script>
+</body>
+
+</html>
